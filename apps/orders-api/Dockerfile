@@ -19,11 +19,6 @@ FROM ${RUNTIME_IMAGE}
 
 WORKDIR /app
 
-# Ölçüm (docs/IMAGES.md): upstream temurin-alpine base'inde fix'i yayınlanmış 12 HIGH CVE var.
-# apk upgrade ile 0'a iniyor. Trade-off: build tekrarlanabilirliği biraz azalır (paket sürümleri
-# build anına bağlı) -> CI'da Trivy gate'i ve base digest'inin Renovate ile güncellenmesi bunu dengeler.
-# hadolint ignore=DL3017
-RUN apk upgrade --no-cache
 
 # Spring Boot katmanları: az değişenden çok değişene doğru.
 # Kaynak kod değişince sadece son katman (application) yeniden yazılır.
