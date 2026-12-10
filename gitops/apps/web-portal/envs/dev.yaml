@@ -1,4 +1,4 @@
 # Pipeline (CI) tarafından güncellenir. Elle değiştirmeyin.
 spec:
   image:
-    tag: sha-8ad92d3b63c1
+    tag: sha-0b9cd1b9cb08
