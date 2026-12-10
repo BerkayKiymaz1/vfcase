@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: orders-api
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  environment: ${APP_ENV:local}
+  # Uygulama açılışta bu dizine bir cache dosyası yazar. Yazamazsa açılmaz.
+  cache-dir: ${CACHE_DIR:./cache}

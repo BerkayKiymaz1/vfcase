@@ -1,0 +1,16 @@
+# build çıktıları
+target/
+node_modules/
+.next/
+cache/
+
+# yerel / gizli
+.env
+.env.*
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# yük testi çıktıları (özetler docs/ altına alınır)
+perf/results/*.json

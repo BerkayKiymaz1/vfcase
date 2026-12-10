@@ -1,0 +1,6 @@
+# Linux container'larda ve CI'da çalışan dosyalar LF kalmalı (Windows'ta CRLF'e çevrilmesin)
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
