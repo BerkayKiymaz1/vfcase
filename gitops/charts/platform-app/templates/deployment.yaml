@@ -1,0 +1,86 @@
+{{- $type := include "app.type" . | fromYaml -}}
+{{- $writable := concat $type.writablePaths (.Values.spec.writablePaths | default list) | uniq -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "app.name" . }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.spec.autoscaling }}
+  replicas: {{ include "app.replicas" . }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "app.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "app.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        {{- with .Values.platform.runAsUser }}
+        # int64: Helm büyük sayıları float okur, yoksa "1.00075e+09" render edilir.
+        runAsUser: {{ . | int64 }}
+        {{- end }}
+        runAsGroup: {{ .Values.platform.runAsGroup | int64 }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ required "spec.image.repository zorunlu" .Values.spec.image.repository }}:{{ required "spec.image.tag zorunlu (ortam dosyasında)" .Values.spec.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ .Values.spec.port }}
+          env:
+            # Platform standart değişkenleri: aynı image, ortamı runtime'da öğrenir.
+            - name: APP_ENV
+              value: {{ .Values.environment | quote }}
+            - name: ENV_NAME
+              value: {{ .Values.environment | quote }}
+            {{- range $k, $v := merge (dict) (.Values.spec.env | default dict) ($type.env | default dict) }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- range .Values.spec.secretEnv }}
+            - name: {{ .env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secret }}
+                  key: {{ .key }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ $type.healthPaths.readiness }}
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: {{ $type.healthPaths.liveness }}
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- include "app.resources" . | nindent 12 }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            {{- range $i, $p := $writable }}
+            - name: writable-{{ $i }}
+              mountPath: {{ $p }}
+            {{- end }}
+      volumes:
+        {{- range $i, $p := $writable }}
+        - name: writable-{{ $i }}
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- end }}

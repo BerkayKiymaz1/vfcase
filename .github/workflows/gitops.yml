@@ -1,0 +1,20 @@
+# GitOps repo'sundaki değişiklikler (promotion PR'ları, chart değişiklikleri, deney commit'leri)
+# merge'den önce render + kubeconform ile doğrulanır.
+name: gitops
+
+on:
+  pull_request:
+    paths: [gitops/**, ci/validate-gitops.sh, ci/schemas/**]
+  push:
+    branches: [main]
+    paths: [gitops/**, ci/validate-gitops.sh, ci/schemas/**]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/validate-gitops.sh

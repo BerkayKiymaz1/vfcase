@@ -1,0 +1,19 @@
+name: orders-api
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/orders-api/**, ci/**, .github/workflows/platform-pipeline.yml, .github/workflows/orders-api.yml]
+  pull_request:
+    paths: [apps/orders-api/**, ci/**, .github/workflows/platform-pipeline.yml, .github/workflows/orders-api.yml]
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    uses: ./.github/workflows/platform-pipeline.yml
+    with:
+      app: orders-api
+      type: java
+    permissions:
+      contents: write
+      packages: write

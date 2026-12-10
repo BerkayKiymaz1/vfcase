@@ -1,0 +1,131 @@
+# Merkezi pipeline (Jenkins Shared Library karşılığı).
+# Uygulama workflow'ları bunu `uses:` ile çağırır. Gerçek bir organizasyonda bu dosya ayrı bir
+# platform repo'sunda durur ve sürümlenir: `uses: org/platform-pipelines/.github/workflows/platform-pipeline.yml@v1`
+#
+# Bütün iş mantığı ci/*.sh içinde; bu dosya sadece orkestrasyon (hangi adım, hangi sırayla,
+# hangi yetkiyle). Böylece mantık CI aracından bağımsız kalır.
+name: platform-pipeline
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Uygulama adı (gitops/apps/<app>)
+        type: string
+        required: true
+      type:
+        description: java | nextjs
+        type: string
+        required: true
+      path:
+        description: Uygulama dizini (varsayılan apps/<app>)
+        type: string
+        default: ""
+
+env:
+  APP_PATH: ${{ inputs.path != '' && inputs.path || format('apps/{0}', inputs.app) }}
+  # Sadece main'e push edildiğinde image yayınlanır ve dev güncellenir; PR'da her şey doğrulanır ama yayınlanmaz.
+  PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  GIT_SHA: ${{ github.sha }}
+  REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  verify:
+    name: test + lint + sast + gitops
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - if: inputs.type == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: ${{ env.APP_PATH }}/pom.xml
+
+      - if: inputs.type == 'nextjs'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ env.APP_PATH }}/package-lock.json
+
+      - name: Unit test
+        run: ci/test.sh "${{ inputs.type }}" "$APP_PATH"
+
+      - name: hadolint + Semgrep
+        run: ci/lint.sh "$APP_PATH"
+
+      - name: GitOps render + kubeconform
+        run: ci/validate-gitops.sh
+
+  image:
+    name: build + trivy + push
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image adı ve tag
+        id: meta
+        run: |
+          # GHCR image adları küçük harf olmalı (owner: BerkayKiymaz1 -> berkaykiymaz1)
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          # Tekrarlanabilir, değişmez tag: commit SHA. `latest` yok.
+          tag="sha-${GITHUB_SHA::12}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "IMAGE=ghcr.io/$owner/${{ inputs.app }}:$tag" >> "$GITHUB_ENV"
+          echo "CACHE_REF=ghcr.io/$owner/${{ inputs.app }}:buildcache" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        run: ci/build.sh "$APP_PATH" "$IMAGE" "$CACHE_REF"
+
+      - name: Trivy gate
+        run: ci/scan.sh "$IMAGE"
+
+      - name: Push (sadece main)
+        if: env.PUBLISH == 'true'
+        run: |
+          ci/publish.sh "$IMAGE"
+          echo "### Image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$(cat .image-digest)\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-dev:
+    name: dev ortamını güncelle (Git commit)
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Aynı anda iki pipeline gitops dosyasına yazmasın; sıraya girsin, iptal edilmesin.
+    concurrency:
+      group: gitops-write
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitops/apps/<app>/envs/dev.yaml -> yeni tag
+        run: |
+          git config user.name  "platform-pipeline[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ci/bump-env.sh "${{ inputs.app }}" dev "${{ needs.image.outputs.tag }}"
+          echo "dev -> \`${{ needs.image.outputs.tag }}\` (ArgoCD çekecek; pipeline cluster'a erişmez)" >> "$GITHUB_STEP_SUMMARY"

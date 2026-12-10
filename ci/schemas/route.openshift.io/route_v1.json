@@ -1,0 +1,54 @@
+{
+  "$comment": "OpenShift Route (route.openshift.io/v1) için minimal şema. Route bir CRD değil, OpenShift'in yerleşik API'si; datree CRD kataloğunda yok. Chart'ın ürettiği alanları strict olarak doğrular. Gerçek ortamda OpenShift cluster'ının OpenAPI'sinden üretilmiş şema kullanılır.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "route.openshift.io/v1" },
+    "kind": { "const": "Route" },
+    "metadata": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" },
+        "namespace": { "type": "string" },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to"],
+      "properties": {
+        "host": { "type": "string" },
+        "path": { "type": "string" },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": { "const": "Service" },
+            "name": { "type": "string" },
+            "weight": { "type": "integer" }
+          }
+        },
+        "port": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["targetPort"],
+          "properties": { "targetPort": { "type": ["string", "integer"] } }
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["termination"],
+          "properties": {
+            "termination": { "enum": ["edge", "passthrough", "reencrypt"] },
+            "insecureEdgeTerminationPolicy": { "enum": ["Allow", "Redirect", "None"] }
+          }
+        },
+        "wildcardPolicy": { "enum": ["None", "Subdomain"] }
+      }
+    }
+  }
+}

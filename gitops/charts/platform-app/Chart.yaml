@@ -1,0 +1,7 @@
+apiVersion: v2
+name: platform-app
+description: >
+  Platform ekibinin tüm uygulamalar için ortak chart'ı. Değer olarak doğrudan
+  geliştiricinin platform.yaml dosyasını alır; güvenlik politikası varsayılandır.
+type: application
+version: 0.1.0

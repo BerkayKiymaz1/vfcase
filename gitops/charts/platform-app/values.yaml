@@ -1,0 +1,80 @@
+# Değer katmanları (sonraki öncekini ezer):
+#   1. bu dosya                      -> platform varsayılanları
+#   2. apps/<app>/platform.yaml      -> geliştiricinin niyeti
+#   3. apps/<app>/envs/<env>.yaml    -> sürüm durumu (image tag) + ortam ayarları
+#   4. ApplicationSet parametreleri  -> environment, platform.exposure
+
+# ArgoCD ApplicationSet tarafından set edilir (dev | prod).
+environment: dev
+
+platform:
+  # ingress (Kubernetes) | route (OpenShift)
+  exposure: ingress
+  # Ingress/Route host'u: <app>.<env>.<baseDomain>
+  baseDomain: 127.0.0.1.nip.io
+  ingressClassName: nginx
+  # Pod güvenlik bağlamı. OpenShift restricted-v2'yi taklit eder.
+  # OpenShift'te runAsUser'ı platform atar; orada runAsUser boş bırakılır.
+  runAsUser: 1000750000
+  runAsGroup: 0
+
+  # "size" -> kaynaklar. Görev 3'teki ölçümlerle güncellenecek (docs/PERFORMANCE.md).
+  sizes:
+    small:
+      cpu: 250m
+      memoryRequest: 256Mi
+      memoryLimit: 512Mi
+    medium:
+      cpu: 500m
+      memoryRequest: 512Mi
+      memoryLimit: 1Gi
+    large:
+      cpu: "1"
+      memoryRequest: 1Gi
+      memoryLimit: 2Gi
+
+  # "type" -> çalışma zamanı varsayılanları
+  types:
+    java:
+      healthPaths:
+        readiness: /actuator/health/readiness
+        liveness: /actuator/health/liveness
+      writablePaths: [/tmp]
+      env: {}
+    nextjs:
+      healthPaths:
+        readiness: /api/health
+        liveness: /api/health
+      writablePaths: [/tmp]
+      env: {}
+
+# ---- platform.yaml şeması (geliştirici doldurur) ----
+apiVersion: platform.example.com/v1
+kind: Application
+metadata:
+  name: ""
+  team: ""
+spec:
+  type: java
+  size: small
+  port: 8080
+  image:
+    repository: ""
+    tag: ""
+  # Uygulamaya özel düz env değişkenleri
+  env: {}
+  # Secret'tan gelen env: [{ env: X, secret: name, key: k }]
+  secretEnv: []
+  # Uygulamanın yazması gereken ek dizinler (emptyDir olarak bağlanır)
+  writablePaths: []
+  # Dışarıdan erişim (Ingress / Route)
+  expose: false
+  # Bu uygulamaya kimler erişebilir (NetworkPolicy)
+  allowFrom:
+    apps: []          # aynı namespace'teki uygulama adları
+    namespaces: []    # namespace adları
+  environments: {}    # <env>: { replicas: N }
+  # Uzman ayarları: ortam dosyasında deney için ezilebilir (Görev 3)
+  replicas: null
+  resources: null
+  autoscaling: null

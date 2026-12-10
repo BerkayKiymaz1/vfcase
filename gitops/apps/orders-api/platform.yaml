@@ -1,0 +1,21 @@
+apiVersion: platform.example.com/v1
+kind: Application
+metadata:
+  name: orders-api
+  team: payments
+spec:
+  type: java
+  size: small
+  image:
+    repository: ghcr.io/berkaykiymaz1/orders-api
+  # Uygulama açılışta buraya yazar; yazamazsa açılmaz.
+  writablePaths: [/app/cache]
+  secretEnv:
+    - env: ORDERS_DB_PASSWORD
+      secret: orders-db
+      key: password
+  allowFrom:
+    apps: [web-portal]
+  environments:
+    dev: { replicas: 1 }
+    prod: { replicas: 1 }

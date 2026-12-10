@@ -1,0 +1,19 @@
+name: web-portal
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/web-portal/**, ci/**, .github/workflows/platform-pipeline.yml, .github/workflows/web-portal.yml]
+  pull_request:
+    paths: [apps/web-portal/**, ci/**, .github/workflows/platform-pipeline.yml, .github/workflows/web-portal.yml]
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    uses: ./.github/workflows/platform-pipeline.yml
+    with:
+      app: web-portal
+      type: nextjs
+    permissions:
+      contents: write
+      packages: write

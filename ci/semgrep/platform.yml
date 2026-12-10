@@ -1,0 +1,11 @@
+rules:
+  # Build once, deploy many: ortama göre değişen bir değer NEXT_PUBLIC_ ile okunursa
+  # build sırasında bundle'a gömülür ve aynı image her ortamda aynı değeri taşır.
+  - id: platform-no-build-time-public-env
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >
+      process.env.NEXT_PUBLIC_* build sırasında koda gömülür; aynı image dev ve prod'da
+      farklı değer gösteremez. Değeri server tarafında runtime'da okuyup prop olarak geçirin
+      (bkz. docs/IMAGES.md).
+    pattern-regex: process\.env\.NEXT_PUBLIC_[A-Z0-9_]+

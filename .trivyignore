@@ -1,0 +1,3 @@
+# Trivy istisnaları. Her satır: CVE + gerekçe + son tarih + onaylayan.
+# Örnek:
+# CVE-2026-000000  # fix yok, etkilenen kod yolu kullanılmıyor; exp:2027-01-31; onay: güvenlik ekibi

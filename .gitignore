@@ -14,3 +14,6 @@ cache/
 
 # yük testi çıktıları (özetler docs/ altına alınır)
 perf/results/*.json
+
+# pipeline çıktısı
+.image-digest
