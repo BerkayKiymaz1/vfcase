@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"
 app="$1"; env="$2"; tag="$3"
 file="gitops/apps/$app/envs/$env.yaml"
 
-cd "$REPO_ROOT"
+cd "$WORKSPACE"
 for attempt in 1 2 3 4 5; do
   git fetch -q origin "${GITOPS_BRANCH:-main}"
   git reset -q --hard "origin/${GITOPS_BRANCH:-main}"

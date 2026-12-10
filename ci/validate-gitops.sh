@@ -5,7 +5,7 @@
 source "$(dirname "$0")/lib.sh"
 
 schemas=(-schema-location default
-         -schema-location 'ci/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+         -schema-location '/platform/ci/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
          -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json')
 
 render() { # app env exposure
@@ -17,7 +17,7 @@ render() { # app env exposure
 }
 
 count=0
-for app_dir in "$REPO_ROOT"/gitops/apps/*/; do
+for app_dir in "$WORKSPACE"/gitops/apps/*/; do
   app="$(basename "$app_dir")"
   for env_file in "$app_dir"envs/*.yaml; do
     env="$(basename "$env_file" .yaml)"
@@ -33,7 +33,7 @@ for app_dir in "$REPO_ROOT"/gitops/apps/*/; do
 done
 
 # Diğer düz manifest'ler (namespace, quota, ArgoCD tanımları) varsa onları da doğrula
-if [[ -d "$REPO_ROOT/gitops/platform" ]]; then
+if [[ -d "$WORKSPACE/gitops/platform" ]]; then
   log "kubeconform: gitops/platform"
   tool "$KUBECONFORM_IMAGE" -strict -summary -ignore-missing-schemas \
     -kubernetes-version "$KUBERNETES_VERSION" "${schemas[@]}" gitops/platform \

@@ -4,6 +4,13 @@
 #
 # Bütün iş mantığı ci/*.sh içinde; bu dosya sadece orkestrasyon (hangi adım, hangi sırayla,
 # hangi yetkiyle). Böylece mantık CI aracından bağımsız kalır.
+#
+# İki checkout var, bilerek:
+#   1. WORKSPACE  -> çağıran uygulamanın repo'su (apps/, gitops/, .trivyignore)
+#   2. .platform/ -> pipeline script'lerinin repo'su (ci/*.sh, kurallar, şemalar)
+# Reusable workflow çağıranın repo'sunu checkout eder; script'ler orada OLMAZ. Script'leri ayrıca
+# platform repo'sundan çekmezsek pipeline ayrı repo'ya taşındığı anda kırılır. Monorepo'da da
+# her zaman bu yoldan çalışıyoruz ki taşınabilirlik her çalışmada sınansın.
 name: platform-pipeline
 
 on:
@@ -21,9 +28,30 @@ on:
         description: Uygulama dizini (varsayılan apps/<app>)
         type: string
         default: ""
+      platform-repository:
+        description: >
+          Pipeline script'lerinin repo'su. Boşsa çağıranın repo'su (monorepo).
+          Ayrı platform repo'sunda bu varsayılan 'org/platform-pipelines' yapılır.
+        type: string
+        default: ""
+      platform-ref:
+        description: >
+          Script'lerin sürümü. Boşsa çağıranın commit'i (monorepo). Ayrı repoda her release'te
+          workflow'un tag'iyle aynı yapılır (v1 tag'indeki workflow, v1 script'lerini çeker),
+          böylece workflow ve script'ler hep birlikte sürümlenir.
+        type: string
+        default: ""
+    secrets:
+      platform-token:
+        description: Platform repo'su private ise okuma token'ı (GitHub App). GITHUB_TOKEN sadece çağıranın repo'sunu okuyabilir.
+        required: false
 
 env:
   APP_PATH: ${{ inputs.path != '' && inputs.path || format('apps/{0}', inputs.app) }}
+  PLATFORM_REPOSITORY: ${{ inputs.platform-repository != '' && inputs.platform-repository || github.repository }}
+  PLATFORM_REF: ${{ inputs.platform-ref != '' && inputs.platform-ref || github.sha }}
+  # Script'ler WORKSPACE'i çağıranın repo'su olarak kullanır (bkz. ci/lib.sh)
+  WORKSPACE: ${{ github.workspace }}
   # Sadece main'e push edildiğinde image yayınlanır ve dev güncellenir; PR'da her şey doğrulanır ama yayınlanmaz.
   PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
   GIT_SHA: ${{ github.sha }}
@@ -37,7 +65,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout (uygulama)
+        uses: actions/checkout@v7
+
+      - name: Checkout (platform script'leri)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PLATFORM_REPOSITORY }}
+          ref: ${{ env.PLATFORM_REF }}
+          token: ${{ secrets.platform-token || github.token }}
+          path: .platform
+          sparse-checkout: ci
 
       - if: inputs.type == 'java'
         uses: actions/setup-java@v6
@@ -55,13 +93,13 @@ jobs:
           cache-dependency-path: ${{ env.APP_PATH }}/package-lock.json
 
       - name: Unit test
-        run: ci/test.sh "${{ inputs.type }}" "$APP_PATH"
+        run: .platform/ci/test.sh "${{ inputs.type }}" "$APP_PATH"
 
       - name: hadolint + Semgrep
-        run: ci/lint.sh "$APP_PATH"
+        run: .platform/ci/lint.sh "$APP_PATH"
 
       - name: GitOps render + kubeconform
-        run: ci/validate-gitops.sh
+        run: .platform/ci/validate-gitops.sh
 
   image:
     name: build + trivy + push
@@ -73,7 +111,17 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout (uygulama)
+        uses: actions/checkout@v7
+
+      - name: Checkout (platform script'leri)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PLATFORM_REPOSITORY }}
+          ref: ${{ env.PLATFORM_REF }}
+          token: ${{ secrets.platform-token || github.token }}
+          path: .platform
+          sparse-checkout: ci
 
       - name: Image adı ve tag
         id: meta
@@ -95,15 +143,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: ci/build.sh "$APP_PATH" "$IMAGE" "$CACHE_REF"
+        run: .platform/ci/build.sh "$APP_PATH" "$IMAGE" "$CACHE_REF"
 
       - name: Trivy gate
-        run: ci/scan.sh "$IMAGE"
+        run: .platform/ci/scan.sh "$IMAGE"
 
       - name: Push (sadece main)
         if: env.PUBLISH == 'true'
         run: |
-          ci/publish.sh "$IMAGE"
+          .platform/ci/publish.sh "$IMAGE"
           echo "### Image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$(cat .image-digest)\`" >> "$GITHUB_STEP_SUMMARY"
 
@@ -119,13 +167,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout (uygulama / gitops)
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Checkout (platform script'leri)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PLATFORM_REPOSITORY }}
+          ref: ${{ env.PLATFORM_REF }}
+          token: ${{ secrets.platform-token || github.token }}
+          path: .platform
+          sparse-checkout: ci
 
       - name: gitops/apps/<app>/envs/dev.yaml -> yeni tag
         run: |
           git config user.name  "platform-pipeline[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ci/bump-env.sh "${{ inputs.app }}" dev "${{ needs.image.outputs.tag }}"
+          .platform/ci/bump-env.sh "${{ inputs.app }}" dev "${{ needs.image.outputs.tag }}"
           echo "dev -> \`${{ needs.image.outputs.tag }}\` (ArgoCD çekecek; pipeline cluster'a erişmez)" >> "$GITHUB_STEP_SUMMARY"

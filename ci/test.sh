@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Kullanım: ci/test.sh <java|nextjs> <app-dizini>
+# Kullanım: ci/test.sh <java|nextjs> <app-dizini (WORKSPACE'e göre)>
 source "$(dirname "$0")/lib.sh"
-type="$1"; app_dir="$REPO_ROOT/$2"
+type="$1"; app_dir="$WORKSPACE/$2"
 
 log "Unit test ($type): $2"
 case "$type" in

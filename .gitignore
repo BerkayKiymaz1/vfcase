@@ -17,3 +17,5 @@ perf/results/*.json
 
 # pipeline çıktısı
 .image-digest
+# platform script'lerinin ikinci checkout'u (CI)
+.platform/

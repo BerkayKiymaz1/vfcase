@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kullanım: ci/build.sh <app-dizini> <image:tag> [cache-ref]
+# Kullanım: ci/build.sh <app-dizini (WORKSPACE'e göre)> <image:tag> [cache-ref]
 # Image yerel docker'a yüklenir (--load); push, tarama geçtikten sonra publish.sh ile yapılır.
 # Böylece Trivy gate'ini geçemeyen bir image registry'ye hiç girmez.
 source "$(dirname "$0")/lib.sh"
@@ -13,7 +13,7 @@ if [[ -n "$cache_ref" ]]; then
 fi
 
 log "docker build: $image"
-docker buildx build "$REPO_ROOT/$app" \
+docker buildx build "$WORKSPACE/$app" \
   --tag "$image" \
   --label "org.opencontainers.image.source=${REPO_URL:-unknown}" \
   --label "org.opencontainers.image.revision=${GIT_SHA:-unknown}" \
