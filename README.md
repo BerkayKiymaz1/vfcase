@@ -32,9 +32,32 @@ main:  ...aynısı... → GHCR push (sha-<12>) → gitops/apps/<app>/envs/dev.ya
 **Trivy politikası:** Fix'i yayınlanmış CRITICAL/HIGH → kırar. Fix'i olmayanlar ve MEDIUM → raporlanır, kırmaz. İstisnalar `.trivyignore`'da gerekçe + son tarihle. Gerekçe: ekibin düzeltebileceği şeyi zorla; düzeltemeyeceği şey için tüm teslimatı durdurmak gate'i kapattırır.
 
 **Kanıt:**
-- ✅ Yeşil: [orders-api #48595719479](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48595719479), [web-portal #48595719339](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48595719339). Sonuç: `deploy(dev)` commit'leri `4d3cbcb`, `801453a`.
-- ❌ Kırmızı: [PR #1, run #48596851308](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48596851308). Dockerfile'dan `apk upgrade` kaldırıldı → 12 HIGH (fix'li) → Trivy gate kırdı, push ve dev güncellemesi yapılmadı.
+- ✅ Yeşil: [orders-api #48600874679](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48600874679), [web-portal #48600874518](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48600874518). Sonuç: `deploy(dev)` commit'leri `d236a58`, `bb03bd8`.
+- ❌ Kırmızı: [PR #1, run #48601830988](https://github.com/BerkayKiymaz1/vfcase/actions/runs/48601830988). Dockerfile'dan `apk upgrade` kaldırıldı → 12 HIGH (fix'li) → Trivy gate kırdı, push ve dev güncellemesi yapılmadı.
 - Gate'lerin gerçekten çalıştığı yerelde de denendi: `NEXT_PUBLIC_` kullanan bir dosya Semgrep platform kuralına takılıyor.
+
+### Ayrı bir platform repo'suna taşınabilir mi? (Shared Library gibi)
+
+Evet. Bu, ilk versiyonda gözden kaçmış bir sorundu. Reusable workflow **çağıranın** repo'sunu checkout ediyordu ve `ci/*.sh`'yi oradan çalıştırıyordu. Monorepo'da çalışıyordu çünkü script'ler aynı repodaydı. Ayrı bir platform repo'suna taşındığı anda uygulama repo'larında `ci/` olmayacağı için her adım kırılırdı.
+
+Düzeltme ([`0b9cd1b`](https://github.com/BerkayKiymaz1/vfcase/commit/0b9cd1b)):
+- Script'ler iki kökle çalışıyor ([`ci/lib.sh`](ci/lib.sh)): `PLATFORM_ROOT` (script'ler, Semgrep kuralları, şemalar; platform ekibinin) ve `WORKSPACE` (`apps/`, `gitops/`, `.trivyignore`; uygulama ekibinin).
+- Workflow, script'leri `platform-repository` / `platform-ref` girdileriyle **ayrı bir checkout** olarak `.platform/`'a çekiyor. Monorepo'da da her çalışma bu yoldan geçiyor. Böylece taşınabilirlik iddiası her CI çalışmasında sınanıyor, sadece kâğıt üzerinde kalmıyor.
+- Lokal kanıt: `ci/` klasörü **olmayan** bir uygulama repo'su kopyasında script'ler ayrı dizinden çalıştırıldı. 8 render doğrulandı, platform Semgrep kuralı ihlali yakaladı.
+
+Ayrı repoda kullanım:
+
+```yaml
+jobs:
+  pipeline:
+    uses: sirket/platform-pipelines/.github/workflows/platform-pipeline.yml@v1
+    with: { app: orders-api, type: java }
+    secrets: { platform-token: ${{ secrets.PLATFORM_READ_TOKEN }} }   # platform repo'su private ise
+```
+
+- **Sürüm tutarlılığı:** Platform repo'sunun her release'inde workflow'daki `platform-ref` varsayılanı tag ile aynı yapılır. `@v1` workflow'u her zaman `v1` script'lerini çeker; workflow ve script'ler birlikte sürümlenir.
+- **Kurallar gevşetilemez:** Semgrep kuralları ve şemalar platform repo'sundan geliyor. Bir uygulama ekibi kendi repo'sunda bunları değiştiremez.
+- **Private platform repo'su:** `GITHUB_TOKEN` sadece çağıranın repo'sunu okuyabilir. Bu yüzden platform repo'sunu okumak için bir GitHub App token'ı gerekir (veya platform repo'su organizasyon içinde `internal` yapılır).
 
 ### Pipeline mantığı CI aracına ne kadar bağımlı? Jenkins'e geçsek?
 
@@ -62,7 +85,8 @@ Kabaca: Mantığın ~%80'i aynen taşınır. Yeniden yazılan ~%20, her ikisi de
 
 ## Bilerek basitleştirdiklerim
 
-- Merkezi pipeline aynı repo'da (`./.github/workflows/...`). Gerçekte ayrı, sürümlenen (`@v1`) bir platform repo'su olur. Bkz. PLATFORM_DESIGN.md S1.
+- Merkezi pipeline aynı repo'da (`./.github/workflows/...`) duruyor. Ayrı, sürümlenen (`@v1`) bir platform repo'suna taşınmaya hazır (yukarıya bakın), ama ikinci bir repo açılmadı. Kademeli sürüm geçişi için bkz. PLATFORM_DESIGN.md S1.
+- Ortak chart, GitOps repo'sunda (`gitops/charts/`) duruyor. Gerçekte platform ekibi onu sürümleyip bir OCI registry'den yayınlar, uygulamalar sürümüyle referans verir.
 - Action'lar major tag ile sabitlendi. Gerçekte commit SHA'sı ile sabitlenir ve Renovate günceller.
 - OpenShift Route için resmi şema yerine minimal bir şema ([`ci/schemas/`](ci/schemas/)) kullanıldı. Route bir CRD olmadığı için CRD kataloğunda yok.
 - Uygulama ve GitOps aynı repo'da (monorepo). Gerçekte GitOps repo'su ayrı olur ve pipeline ona bir deploy key ile yazar.
