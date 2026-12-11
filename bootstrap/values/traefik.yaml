@@ -14,3 +14,8 @@ ingressClass:
 providers:
   kubernetesIngress:
     enabled: true
+    # NodePort servisinin LoadBalancer adresi yok -> Ingress status boş kalır ve ArgoCD
+    # Ingress'i sonsuza kadar "Progressing" görür. Node IP'lerini status'a yazdır.
+    publishedService:
+      enabled: false
+    reportNodeInternalIPs: true
