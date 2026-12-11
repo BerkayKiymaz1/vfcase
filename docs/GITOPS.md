@@ -24,7 +24,15 @@ gitops/apps/<app>/envs/<env>.yaml      sürüm durumu: image tag + şifreli secr
 
 Git geçmişinde:
 - **Promotion:** [PR #2](https://github.com/BerkayKiymaz1/vfcase/pull/2) (`a006fa9`). dev'de çalışan `sha-c7c90adec694` prod'a çıktı; yeniden build yok.
-- **Rollback:** bkz. aşağıda "Promotion ve rollback".
+- **İkinci promotion (v2):** [PR #3](https://github.com/BerkayKiymaz1/vfcase/pull/3) (`960967f`). prod → `sha-e5355b36aff3`.
+- **Rollback:** [PR #4](https://github.com/BerkayKiymaz1/vfcase/pull/4) (`9a7a5ba`). PR #3'ün revert'ü, prod tekrar `sha-c7c90adec694`.
+
+```
+$ git log --oneline --first-parent -- gitops/apps/*/envs/prod.yaml
+9a7a5ba Merge pull request #4 ... rollback/960967f    <- geri dönüş (prod = v1)
+960967f Merge pull request #3 ... promote/prod        <- v2
+a006fa9 Merge pull request #2 ... promote/prod        <- ilk promotion (v1)
+```
 
 ## Kararlar
 
@@ -114,6 +122,7 @@ ci/rollback.sh <promotion-commit> ──> PR: o commit'in revert'ü ──> merg
 - **Aynı image:** Promotion tag'i (`sha-<commit>`) kopyalar. Yeniden build yok. dev'de koşan image'ın aynısı prod'a çıkar.
 - **Prod onayı nerede:** Promotion PR'ının merge'ünde. PR'da CI (render + kubeconform) koşuyor.
 - **Geri dönüş:** Git revert. Kim, ne zaman, neden geri aldı Git'te kalır. ArgoCD UI'daki "Rollback" butonu auto-sync açıkken Git'teki hâle geri döneceği için kalıcı çözüm değil.
+- **Ölçülen süre:** Rollback PR merge'ünden iki uygulamanın da `Healthy` olmasına kadar **155 sn**. Büyük kısmı ArgoCD'nin Git'i yoklama aralığı (60 sn + 60 sn'ye kadar jitter). Geri kalanı rollout, en çok da JVM'in açılıp readiness'a geçmesi. İyileştirme: GitHub → ArgoCD webhook'u. Yoklamayı beklemeden saniyeler içinde sync başlar. Bu, olay anında geri dönüş süresini doğrudan kısaltır.
 - **Bilinen sınır:** Repo private ve GitHub Free planında. Branch protection / ruleset (zorunlu review, CODEOWNERS onayı) bu planda yok, onay kuralı teknik olarak zorlanamıyor. Gerçek ortamda: `main` korumalı, `gitops/apps/*/envs/prod.yaml` için CODEOWNERS = ilgili ekip + platform, pipeline bot'u sadece `envs/dev.yaml`'a yazabilen bir istisna.
 
 ## Drift: prod'da elle değişiklik
@@ -144,4 +153,5 @@ Yorum:
 | Sealed Secrets Helm repo adresi yanlıştı (`bitnami-labs.github.io`) | `helm repo add` 404 | README'deki doğru adres: `bitnami.github.io/sealed-secrets` |
 | Traefik chart v43'te `service.type` şemadan kalkmış | Helm şema doğrulama hatası | `service.spec.type`, chart'ın `values.yaml`'ından bakılarak |
 | web-portal sonsuza kadar `Progressing` | Pod Ready ama ArgoCD health: Ingress | NodePort servisinde LB adresi yok, Ingress status boş. Traefik `reportNodeInternalIPs` |
+| `ci/rollback.sh` merge commit'i geri alamazdı (ilk sürümü AI yazdı) | Çalıştırmadan önce okurken: promotion'lar merge commit olarak geliyor, düz `git revert` bunlarda hata verir | `-m 1` ile ana ebeveyne dönüş |
 | Pipeline commit'i ile secret commit'i aynı dosyada çakıştı | `git pull --rebase` conflict | Elle çözüldü. Kalıcı çözüm: makinenin yazdığı (tag) ile insanın yazdığı (secret, config) ayrı dosyada |
