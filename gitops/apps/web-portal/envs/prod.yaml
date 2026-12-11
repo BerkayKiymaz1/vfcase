@@ -1,4 +1,4 @@
 # Sadece promotion PR'ı ile değişir (dev'de doğrulanmış tag kopyalanır).
 spec:
   image:
-    tag: sha-c7c90adec694
+    tag: sha-e5355b36aff3
