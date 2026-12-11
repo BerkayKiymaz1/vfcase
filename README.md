@@ -2,7 +2,7 @@
 
 Case metni: [docs/CASE.md](docs/CASE.md)
 
-> Durum: Görev 1 ✅ · Görev 4 ✅ · Görev 2, 3, 5 devam ediyor.
+> Durum: Görev 1 ✅ · Görev 2 ✅ ([docs/GITOPS.md](docs/GITOPS.md)) · Görev 4 ✅ · Görev 3, 5 devam ediyor.
 
 ## Depo yapısı
 
