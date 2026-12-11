@@ -1,0 +1,17 @@
+# Local cluster: 1 control-plane + 2 worker.
+# Ingress (Traefik) NodePort 30080/30443 -> host 80/443: http://web-portal.dev.127.0.0.1.nip.io
+# kind >= 0.24'ün varsayılan CNI'ı (kindnet) NetworkPolicy uygular; default-deny gerçekten çalışır.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: vfcase
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 30443
+        hostPort: 443
+        protocol: TCP
+  - role: worker
+  - role: worker

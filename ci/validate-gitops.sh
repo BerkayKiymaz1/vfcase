@@ -33,10 +33,11 @@ for app_dir in "$WORKSPACE"/gitops/apps/*/; do
 done
 
 # Diğer düz manifest'ler (namespace, quota, ArgoCD tanımları) varsa onları da doğrula
-if [[ -d "$WORKSPACE/gitops/platform" ]]; then
-  log "kubeconform: gitops/platform"
-  tool "$KUBECONFORM_IMAGE" -strict -summary -ignore-missing-schemas \
-    -kubernetes-version "$KUBERNETES_VERSION" "${schemas[@]}" gitops/platform \
-    || fail "gitops doğrulaması: gitops/platform"
-fi
+for dir in gitops/platform gitops/argocd gitops/bootstrap; do
+  [[ -d "$WORKSPACE/$dir" ]] || continue
+  log "kubeconform: $dir"
+  tool "$KUBECONFORM_IMAGE" -strict -summary \
+    -kubernetes-version "$KUBERNETES_VERSION" "${schemas[@]}" "$dir" \
+    || fail "gitops doğrulaması: $dir"
+done
 log "OK: $count render doğrulandı"

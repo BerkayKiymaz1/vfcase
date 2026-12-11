@@ -1,0 +1,20 @@
+# App-of-apps: cluster'a elle uygulanan TEK manifest. Gerisi (projeler, platform,
+# ApplicationSet) gitops/argocd'den GitOps ile gelir.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/BerkayKiymaz1/vfcase.git
+    targetRevision: main
+    path: gitops/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

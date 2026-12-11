@@ -5,7 +5,7 @@ platform.yaml'daki allowFrom'a göre bu uygulamanın portunu açar.
 {{- $allow := .Values.spec.allowFrom | default dict -}}
 {{- $nsList := $allow.namespaces | default list -}}
 {{- if .Values.spec.expose -}}
-{{- $nsList = append $nsList (ternary "openshift-ingress" "ingress-nginx" (eq .Values.platform.exposure "route")) -}}
+{{- $nsList = append $nsList (ternary "openshift-ingress" .Values.platform.ingressNamespace (eq .Values.platform.exposure "route")) -}}
 {{- end -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

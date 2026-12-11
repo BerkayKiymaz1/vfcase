@@ -1,0 +1,25 @@
+global:
+  domain: argocd.127.0.0.1.nip.io
+
+configs:
+  params:
+    # TLS'i ingress sonlandırır; local demo için düz HTTP
+    server.insecure: true
+    # ApplicationSet'in Git'i daha sık okuması (varsayılan 3 dk). Demo için 60 sn.
+  cm:
+    timeout.reconciliation: 60s
+    # Local demo: UI'a anonim SALT-OKUNUR erişim (ekran görüntüsü ve canlı demo için).
+    # Değişiklik yapmak için admin girişi gerekir. Gerçek ortamda SSO + RBAC.
+    users.anonymous.enabled: "true"
+  rbac:
+    policy.default: role:readonly
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+
+dex:
+  enabled: false
+notifications:
+  enabled: false

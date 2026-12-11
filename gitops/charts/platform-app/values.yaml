@@ -12,7 +12,12 @@ platform:
   exposure: ingress
   # Ingress/Route host'u: <app>.<env>.<baseDomain>
   baseDomain: 127.0.0.1.nip.io
-  ingressClassName: nginx
+  ingressClassName: traefik
+  # Ingress controller'ın namespace'i (NetworkPolicy bundan gelen trafiğe izin verir).
+  # OpenShift'te (exposure: route) router namespace'i kullanılır.
+  ingressNamespace: traefik
+  # Registry çekme secret'ı (cluster bootstrap'ında oluşturulur, Git'te değil)
+  imagePullSecrets: [ghcr-pull]
   # Pod güvenlik bağlamı. OpenShift restricted-v2'yi taklit eder.
   # OpenShift'te runAsUser'ı platform atar; orada runAsUser boş bırakılır.
   runAsUser: 1000750000
@@ -78,3 +83,7 @@ spec:
   replicas: null
   resources: null
   autoscaling: null
+
+# ---- ortam dosyası (envs/<env>.yaml) ----
+# Şifreli secret'lar: { <secret-adı>: { <anahtar>: <kubeseal ile şifrelenmiş değer> } }
+sealedSecrets: {}

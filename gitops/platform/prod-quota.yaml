@@ -1,0 +1,11 @@
+# Görev 3 kaynak bütçesi. Bütün deneyler bu sınır içinde kalmalı.
+# Uygulama AppProject'i ResourceQuota'yı değiştiremez (bkz. gitops/argocd/projects.yaml).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: budget
+  namespace: prod
+spec:
+  hard:
+    limits.cpu: "2"
+    limits.memory: 4Gi

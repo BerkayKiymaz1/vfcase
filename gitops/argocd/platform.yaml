@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    # Uygulamalardan önce: namespace'ler ve quota hazır olsun
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/BerkayKiymaz1/vfcase.git
+    targetRevision: main
+    path: gitops/platform
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      # Platform kaynakları (namespace!) silinmesin: prune kapalı. Drift yine düzeltilir.
+      prune: false
+      selfHeal: true

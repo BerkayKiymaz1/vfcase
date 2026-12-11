@@ -1,0 +1,55 @@
+# Otomatik keşif: gitops/apps/<app>/envs/<env>.yaml dosyası olan her (uygulama, ortam)
+# çifti için bir ArgoCD Application üretilir. Yeni uygulama = yeni klasör; ArgoCD'de elle iş yok.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/BerkayKiymaz1/vfcase.git
+        revision: main
+        files:
+          - path: "gitops/apps/*/envs/*.yaml"
+  template:
+    metadata:
+      name: '{{ index .path.segments 2 }}-{{ trimSuffix ".yaml" .path.filename }}'
+      labels:
+        platform.example.com/app: '{{ index .path.segments 2 }}'
+        platform.example.com/environment: '{{ trimSuffix ".yaml" .path.filename }}'
+    spec:
+      project: apps
+      source:
+        repoURL: https://github.com/BerkayKiymaz1/vfcase.git
+        targetRevision: main
+        path: gitops/charts/platform-app
+        helm:
+          releaseName: '{{ index .path.segments 2 }}'
+          valueFiles:
+            - '../../apps/{{ index .path.segments 2 }}/platform.yaml'
+            - '../../apps/{{ index .path.segments 2 }}/envs/{{ .path.filename }}'
+          parameters:
+            - name: environment
+              value: '{{ trimSuffix ".yaml" .path.filename }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ trimSuffix ".yaml" .path.filename }}'
+  # Ortama göre sync politikası (karar: docs/GITOPS.md)
+  #   dev : automated + prune + selfHeal  -> Git ne diyorsa o, artıklar silinir
+  #   prod: automated + selfHeal, prune YOK -> drift geri alınır ama Git'ten kaybolan bir
+  #         kaynak (ör. yanlış bir refactor) prod'dan otomatik SİLİNMEZ; elle onaylı sync gerekir
+  templatePatch: |
+    spec:
+      syncPolicy:
+        automated:
+          prune: {{ ne (trimSuffix ".yaml" .path.filename) "prod" }}
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

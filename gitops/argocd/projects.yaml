@@ -1,0 +1,54 @@
+# platform: cluster seviyesindeki kaynaklar (namespace, quota, default-deny). Sadece platform ekibi.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Platform ekibinin cluster kaynakları
+  sourceRepos:
+    - https://github.com/BerkayKiymaz1/vfcase.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+# apps: uygulamalar. Sadece dev/prod'a, sadece namespace'li kaynaklar;
+# bütçeyi (ResourceQuota/LimitRange) ve namespace'in default-deny'ını değiştiremezler.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  description: Uygulama ekipleri
+  sourceRepos:
+    - https://github.com/BerkayKiymaz1/vfcase.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: dev
+    - server: https://kubernetes.default.svc
+      namespace: prod
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: bitnami.com
+      kind: SealedSecret
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
