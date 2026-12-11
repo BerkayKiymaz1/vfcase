@@ -12,7 +12,11 @@ git fetch -q origin main
 short="$(git rev-parse --short "$commit")"
 branch="rollback/$short-$(date +%Y%m%d-%H%M%S)"
 git switch -q -c "$branch" origin/main
-git revert --no-edit "$commit" >/dev/null
+# Promotion PR'ları merge commit olarak gelir; merge commit'i revert etmek için hangi
+# ebeveyne dönüleceği söylenmeli (-m 1 = main'in o andaki hâli).
+revert_args=(--no-edit)
+[[ "$(git rev-list --parents -n1 "$commit" | wc -w)" -gt 2 ]] && revert_args+=(-m 1)
+git revert "${revert_args[@]}" "$commit" >/dev/null
 subject="$(git log -1 --format=%s "$commit")"
 git commit -q --amend -m "rollback: $subject" -m "Revert $commit. Sebep: $reason"
 git push -q -u origin "$branch"
