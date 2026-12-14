@@ -20,7 +20,7 @@ spec:
           args: ["run", "/scripts/load.js"]
           env:
             - name: RATE
-              value: "12"
+              value: "10"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
