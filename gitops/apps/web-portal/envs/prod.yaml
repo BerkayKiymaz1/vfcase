@@ -2,4 +2,4 @@
 spec:
   image:
     tag: sha-c7c90adec694
-  replicas: 1
+  replicas: 2
