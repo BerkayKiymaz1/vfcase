@@ -2,3 +2,7 @@
 spec:
   image:
     tag: sha-c7c90adec694
+  # Deney 1: sadece CPU artırıldı, bellek başlangıç değerinde
+  resources:
+    requests: { cpu: 500m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
