@@ -10,6 +10,7 @@ RUN npm ci --no-audit --no-fund
 # ---------- build ----------
 FROM node:22-alpine AS build
 WORKDIR /src
+#Next.js'in build sırasında Vercel'e kullanım istatistiği göndermesini kapatıyor.
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /src/node_modules ./node_modules
 COPY . .
