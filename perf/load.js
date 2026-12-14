@@ -11,7 +11,7 @@ export const options = {
       rate: RATE,
       timeUnit: '1s',
       duration: '2m',
-      preAllocatedVUs: 20,                // başta hazırda bekleyen VU
+      preAllocatedVUs: 50,                // başta hazırda bekleyen VU
       maxVUs: 200,                        // gerekirse en fazla bu kadar
     },
   },
