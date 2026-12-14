@@ -18,6 +18,8 @@ platform:
   ingressNamespace: traefik
   # Registry çekme secret'ı (cluster bootstrap'ında oluşturulur, Git'te değil)
   imagePullSecrets: [ghcr-pull]
+  # Kapanırken SIGTERM'den önce bekleme (sn). Endpoint güncellemesinin node'lara yayılma payı.
+  preStopSeconds: 10
   # Pod güvenlik bağlamı. OpenShift restricted-v2'yi taklit eder.
   # OpenShift'te runAsUser'ı platform atar; orada runAsUser boş bırakılır.
   runAsUser: 1000750000
