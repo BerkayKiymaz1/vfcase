@@ -10,6 +10,7 @@ spec:
   {{- if not .Values.spec.autoscaling }}
   replicas: {{ include "app.replicas" . }}
   {{- end }}
+  minReadySeconds: {{ $type.minReadySeconds | default 0 }}
   revisionHistoryLimit: 3
   selector:
     matchLabels:
