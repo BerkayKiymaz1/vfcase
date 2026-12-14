@@ -1,7 +1,7 @@
 # Pipeline (CI) tarafından güncellenir. Elle değiştirmeyin.
 spec:
   image:
-    tag: sha-6a4906696364
+    tag: sha-582f54c85627
 sealedSecrets:
   orders-db:
     password: AgANujx8I2pRc3g+bH4lPsiUQBDqTsNvewjFMJtN3R6nfBypf3E5cLm13hKcR65gH0eX5oHmM1RELqoRQfRq/aanA/2nBIv7bJxb1MnnXdjEnT9kmnefkY/ULLuWxFJwso1RU4SkahtXKFezNhhBsz3I4FdClH/BbLcaPiDzwdTmic51reNN/R5gsgq/ClNnaB/EkIe3nEObOF+ZVUejrSZPYJjlkuQ6UIxACl+icOH+01PJm8/lvWm5rhEYr7+QJsrkwRO8y6JOfUoXtcJ+l4EJKX1NLOOcq3VIeAK6LT+wcsgDNDfpAUMJWi88wpBinDRC3Xmk7yUzR/Aryso4jDmY6AgFYcQpp4rRmRwchgJsIWj9rpgoZWdIMlv1x7KhSRn78mmqrXHnjQs51iUoHzUKg/9n5xKGPJa0BMHaGZEOJaXmrQ8W1SLtwTEcReorlOPzq5Ad7xlzOQSbTFVUxd12pvoP3H2XF/Z+eNZb6wiyJp8hMV8QM/0PJgEmNzKXsjt6AQAOmKMVL+E2e22se5F9W5cv885bvh2kyNYtnIwugTPBsgYfjSaRz9pBHpXYfs2B3oXVzAy8xG9EtcuFLn/PSIE6TRpU9+qsJ+yECn1LIJmJ2LGcc9xFn0vJ4nV+rf+YiKGOye7lx5keiMtepzUvhEQXxkNe2WpZJ2SM/C9txk89ybk5sgyRWBEJMnrnAKCsfGovsP22BeAUf1JF3PUgCKemFQSAV5GiUlaD78n4jw==
