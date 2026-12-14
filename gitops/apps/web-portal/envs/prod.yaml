@@ -3,3 +3,5 @@ spec:
   image:
     tag: sha-c7c90adec694
   autoscaling: { minReplicas: 2, maxReplicas: 3, targetCPU: 50 }
+  env:
+    ROLLOUT_ID: "1"
