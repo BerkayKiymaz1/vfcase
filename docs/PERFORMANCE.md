@@ -1,6 +1,6 @@
 # Performans: yük testi, kapasite ve kesintisiz deploy
 
-> Durum: **taslak**. 3a ve 3b'nin bir kısmı ölçüldü; 3c, 3d ve 3e henüz yapılmadı.
+> Durum: 3a-3d ölçüldü. 3e taslak, gözden geçirilecek.
 
 ## Ortam
 
@@ -197,4 +197,56 @@ Rollout'un test penceresi içinde olduğu pod zamanlarından doğrulandı. order
 İkisi de uygulama koduna değil, **ortak chart'a** eklendi. 300 uygulamanın hepsi bunu kendiliğinden alır.
 
 ## 3e. Yorum
-_(yapılacak)_
+
+### Laptop'ta yaptığım ölçümler prod hakkında ne söylüyor?
+
+**Bana söylediği şeyler:**
+- **Darboğaz CPU.** Bellek her testte sabit kaldı. `top` CPU'yu limitin altında gösterse bile throttling yüzünden sayfalar yavaşlıyordu. Bu Linux'un CPU limitini uygulama şekli, prod'da da aynı olur.
+- **Hangi değişiklik neyi, hangi yönde etkiliyor.** web-portal'a CPU verince darboğaz orders-api'ye kaydı. Aynı bütçede tek büyük pod, iki küçük pod'dan daha çok yük kaldırdı. Bu farklar prod'da da benzer yönde olur.
+- **Davranışlar.** Yeni açılan Java pod'unun ilk dakikada yavaş olması, deploy sırasında kapanan pod'a istek gitmesi, bütçe dolunca deploy'un kilitlenmesi. Bunlar ortama bağlı değil, prod'da da yaşanır.
+
+**Bana söylemediği şeyler:**
+- **"Prod 35 RPS kaldırır" diyemem.** Laptop'umun işlemcisi prod sunucularından farklı. Bütün pod'lar ve k6 aynı makinede, birbirinin kaynağını kullanıyor.
+- **Gerçek veritabanı yok.** orders-api hep aynı listeyi dönüyor. Prod'da asıl darboğaz büyük ihtimalle veritabanında olur.
+- **Gerçek ağ yok.** Testte Traefik'i ve TLS'i atlayıp doğrudan Service'e gittim.
+- **Gerçek kullanıcı davranışı yok.** Hep aynı sayfayı istedim. Gerçek kullanıcılar farklı sayfalar açar.
+- **Testler kısa.** En uzunu 8 dakika. Saatler içinde ortaya çıkan sorunları (ör. bellek sızıntısı) göremem.
+- **Sonuçlar biraz oynuyor.** Laptop'ta başka işler de çalışıyor. Bu yüzden kesin sayı yerine aralık verdim (ör. "35 ile 40 RPS arası").
+
+**Kısacası:** Laptop bana *neyin, neden ve hangi yönde* değiştiğini gösterdi. *Prod'da kaç RPS* sorusunu ancak prod'a benzeyen bir ortamda, gerçek veriyle ölçerek cevaplayabilirim.
+
+### 300 uygulama için yük testini nasıl bir platform hizmetine çevirirdim?
+
+**Temel fikir:** Her ekip kendi yük testini kurmasın. Yük testi, pipeline'ın sıradan bir adımı olsun. Ekip sadece "benim uygulamam için başarılı istek ne demek" bilgisini versin.
+
+**Ekip ne verir?** `platform.yaml`'a birkaç satır:
+```yaml
+spec:
+  performance:
+    path: /                  # hangi sayfa test edilecek
+    successContains: ORD-    # sayfada ne görünmeli (200 dönmesi yetmiyor, bunu bu case'te gördüm)
+    slo: { p95Ms: 500, successRate: 0.99 }
+    expectedRps: 20          # normalde beklenen trafik
+```
+k6 script'ini platform bu bilgilerden kendisi üretir. Bu repodaki `load.js` ve `spike.js` o şablonun başlangıcı olabilir.
+
+**Ne zaman koşar?**
+- **Her dev deploy'undan sonra:** 1-2 dakikalık kısa bir test. Eşik kırılırsa uygulama prod'a geçemez.
+- **Her gece:** Kırılma noktasını bulan stress testi. Kapasitenin zamanla düşüp düşmediğini izlemek için.
+- **Platform değişikliklerinden önce** (chart, Java sürümü, base image): Tam test. Bir platform değişikliği 300 uygulamayı birden yavaşlatabilir.
+
+Testler laptop'ta değil, prod'a benzeyen ayrı bir ortamda koşar.
+
+**Eşikleri kim belirler?**
+- **SLO'yu uygulama ekibi belirler.** Kullanıcının ne kadar beklemeye razı olduğu bir iş kararı.
+- **Platform ekibi varsayılanı belirler.** Ekip bir şey yazmazsa varsayılan geçerli olur (bu case'teki gibi p95 < 500 ms, %99 başarı). Daha sıkı yapmak serbest, daha gevşek yapmak için gerekçe ve onay gerekir.
+
+**Sonuçlar nerede saklanır?**
+- Her sonuç **hangi sürüme ait olduğuyla** (commit, image tag) birlikte saklanır: zaman serisi olarak Prometheus'ta, özet olarak platformun veritabanında.
+- Grafana'da her uygulama için "sürümler boyunca p95 ve kapasite" grafiği olur.
+- PR'a kısa bir özet yorum yazılır.
+
+**Bir yavaşlama (regresyon) nasıl yakalanır?**
+- Her sürüm **bir önceki sürümle** karşılaştırılır. Sadece SLO'ya bakmak yetmez: p95 100 ms'den 400 ms'ye çıkarsa SLO hâlâ tutar ama bir şey bozulmuştur.
+- SLO bozulursa pipeline durur. Belirgin kötüleşme (ör. %20) uyarı olarak PR'a yazılır.
+- Bu case'te öğrendiklerim de kurala dönüşür: Her testten önce **ısıtma** yapılır. Önce/sonra karşılaştırması **aynı koşullarda** (aynı pod sayısı) yapılır. "Başarılı istek" sadece HTTP 200'e bakılarak sayılmaz.
