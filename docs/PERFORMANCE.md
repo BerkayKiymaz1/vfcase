@@ -1,13 +1,13 @@
 # Performans: yük testi, kapasite ve kesintisiz deploy
 
-> Durum: 3a-3d ölçüldü. 3e taslak, gözden geçirilecek.
+> Durum: 3a-3e tamam. Bütün sayılar kendi kind cluster'ımda ölçüldü.
 
 ## Ortam
 
 | | |
 |---|---|
 | Cluster | kind, Kubernetes 1.37, 1 control-plane + 2 worker, tek laptop (Docker Desktop) |
-| Laptop | _(CPU / RAM yazılacak)_ |
+| Laptop | Docker Desktop'a ayrılan: 14 CPU, ~16 GB RAM (k6 ve bütün pod'lar aynı makinede) |
 | Yük üretici | k6 `grafana/k6:2.4.0`, `loadtest` namespace'inde Job |
 | Hedef | `http://web-portal.prod.svc.cluster.local:8080/` (prod, Traefik'i atlayarak Service'e) |
 | Bütçe | prod ResourceQuota: `limits.cpu: 2`, `limits.memory: 4Gi` |
@@ -95,18 +95,17 @@ Bellek her testte sabit kaldı (orders-api ~150-160Mi, web-portal ~45-65Mi), dar
 | 1a | Darboğaz web-portal'ın CPU limiti | web-portal CPU 250m → 500m ([PR #8](https://github.com/BerkayKiymaz1/vfcase/pull/8)) | ~20 RPS | ~10 RPS / 651 ms | **Geçersiz:** yeni pod soğuktu, test 32. sn'de durdu |
 | 1 | Aynı | Aynı, ısıtmalı | ~20 RPS (orders-api sıradaki darboğaz olur) | Stress ~23 RPS / 329 ms / **%98,85** | Kapasite +%50. Bu sefer yavaşlıktan değil, orders-api'nin 3 s timeout'larından kırıldı. Throttle: orders-api %7, web-portal %3 → **darboğaz kaydı** |
 | 2 | Darboğaz artık orders-api'nin CPU limiti | orders-api CPU 250m → 500m ([PR #9](https://github.com/BerkayKiymaz1/vfcase/pull/9)) | ~30 RPS | Stress ~43 RPS. Load: **35 RPS ✅** (131 ms / %100), **40 RPS ❌** (1 s / %100, 10 dropped) | Beklentiden iyi. Throttle eşitlendi (%8 / %9). 35 → 40 RPS arasında p95 131 ms'den 1 s'ye fırlıyor: kuyruk etkisi |
-
 | 3a | — | `replicas: 2` eklendi ama `resources` override'ı silinmeyi unutuldu → 2 × 500m ([PR #10](https://github.com/BerkayKiymaz1/vfcase/pull/10)) | — | ölçülmedi | Hata. Bütçe %100 doldu (2000m / 2000m) |
 | 3b | — | Override kaldırıldı → 2 × 250m ([PR #11](https://github.com/BerkayKiymaz1/vfcase/pull/11)) | Rollout | **Rollout kilitlendi** | Rolling update önce yeni pod açar. Quota dolu olduğu için açamadı (`FailedCreate: exceeded quota`), eskiyi de kapatmadı. Çözüm: önce `replicas: 1` ([PR #12](https://github.com/BerkayKiymaz1/vfcase/pull/12)), sonra 2. Kök neden düzeldikten sonra da ReplicaSet backoff yüzünden birkaç dakika bekledi |
 | 3 | Aynı toplam CPU'yu iki kopyaya bölmek kapasiteyi değiştirmez, JVM'in pod başına sabit maliyeti yüzünden biraz düşürür | Her iki uygulama 2 × 250m ([PR #13](https://github.com/BerkayKiymaz1/vfcase/pull/13)) | ~35'e yakın, biraz az | Stress ~29 RPS. Load: **25 RPS ✅** (400 ms / %100), **30 RPS ❌** (595 ms / %100) | Beklenenden kötü: **~%30 daha az**. 100 ms'lik dilimde her pod'un hakkı 25 ms'ye iniyor, patlamalarda daha çabuk throttle oluyor. Ama pod kaybına ve deploy'a dayanıklı |
 
 Her deneyde tek değişken değişti: `size: medium` yerine sadece CPU'yu artıran `spec.resources` override'ı kullanıldı, bellek sabit kaldı.
 
-### Sonuç (şimdilik)
+### Sonuç (3b)
 - **Aynı bütçede (1000m):** 1 × 500m **~35 RPS**, 2 × 250m **~25 RPS**. Dikey büyütme bu uygulamalar için daha verimli, ama tek kopya prod için kabul edilebilir değil.
 - **Darboğaz:** Her iki uygulamanın CPU limiti (throttling).
 - **Bütçe dersi:** Quota'yı limitlerle %100 doldurmak deploy'u kilitler. Rolling update'in fazladan pod'u ve HPA'nın ekleyeceği pod'lar için bütçede pay bırakılmalı.
-- _(Sonraki: HPA ve spike, yük altında deploy.)_
+- Son prod ayarları (HPA, kesintisiz deploy) için bkz. 3c ve 3d.
 
 ## 3c. Spike ve otomatik ölçekleme
 

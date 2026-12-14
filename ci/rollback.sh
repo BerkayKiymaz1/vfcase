@@ -2,8 +2,8 @@
 # Kullanım: ci/rollback.sh <promotion-commit-sha> [sebep]
 # Bir promotion'ı geri almak = onun commit'ini revert eden bir PR. Geri dönüş de bir Git
 # değişikliğidir: kim, ne zaman, neden geri aldı Git geçmişinde kalır; ArgoCD önceki tag'e döner.
-# (ArgoCD UI'daki "Rollback" butonu da var, ama auto-sync açıkken Git'teki hâle geri döner;
-#  kalıcı geri dönüş Git'ten yapılmalı.)
+# (ArgoCD UI'daki "Rollback" butonu auto-sync açıkken kullanılamaz. Auto-sync kapatılsa bile
+#  Git hâlâ yeni sürümü gösterir ve cluster Git'ten sapar. Kalıcı geri dönüş Git'ten yapılmalı.)
 source "$(dirname "$0")/lib.sh"
 commit="$1"; reason="${2:-belirtilmedi}"
 

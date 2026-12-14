@@ -25,7 +25,9 @@ platform:
   runAsUser: 1000750000
   runAsGroup: 0
 
-  # "size" -> kaynaklar. Görev 3'teki ölçümlerle güncellenecek (docs/PERFORMANCE.md).
+  # "size" -> kaynaklar. Ölçülen kapasite (docs/PERFORMANCE.md, docs/PLATFORM_YAML.md):
+  #   iki uygulama da small, tek pod: ~15 RPS; darboğaz CPU throttling, bellek değil.
+  #   Java için 250m açılışı ~10 kat yavaşlatıyor; tasarımda Java small = 500m olurdu.
   sizes:
     small:
       cpu: 250m

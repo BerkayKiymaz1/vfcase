@@ -18,4 +18,4 @@ spec:
     apps: [web-portal]
   environments:
     dev: { replicas: 1 }
-    prod: { replicas: 1 }
+    prod: { replicas: 1 }   # prod'da HPA etkin (envs/prod.yaml); pod sayısını o yönetir

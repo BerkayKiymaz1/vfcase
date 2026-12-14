@@ -121,7 +121,7 @@ ci/rollback.sh <promotion-commit> ──> PR: o commit'in revert'ü ──> merg
 
 - **Aynı image:** Promotion tag'i (`sha-<commit>`) kopyalar. Yeniden build yok. dev'de koşan image'ın aynısı prod'a çıkar.
 - **Prod onayı nerede:** Promotion PR'ının merge'ünde. PR'da CI (render + kubeconform) koşuyor.
-- **Geri dönüş:** Git revert. Kim, ne zaman, neden geri aldı Git'te kalır. ArgoCD UI'daki "Rollback" butonu auto-sync açıkken Git'teki hâle geri döneceği için kalıcı çözüm değil.
+- **Geri dönüş:** Git revert. Kim, ne zaman, neden geri aldı Git'te kalır. ArgoCD UI'daki "Rollback" butonu auto-sync açıkken kullanılamıyor, ArgoCD buna izin vermiyor. Auto-sync kapatılıp kullanılsa bile Git hâlâ yeni sürümü gösterir ve cluster Git'ten sapar. Yani kalıcı çözüm değil.
 - **Ölçülen süre:** Rollback PR merge'ünden iki uygulamanın da `Healthy` olmasına kadar **155 sn**. Büyük kısmı ArgoCD'nin Git'i yoklama aralığı (60 sn + 60 sn'ye kadar jitter). Geri kalanı rollout, en çok da JVM'in açılıp readiness'a geçmesi. İyileştirme: GitHub → ArgoCD webhook'u. Yoklamayı beklemeden saniyeler içinde sync başlar. Bu, olay anında geri dönüş süresini doğrudan kısaltır.
 - **Bilinen sınır:** Repo private ve GitHub Free planında. Branch protection / ruleset (zorunlu review, CODEOWNERS onayı) bu planda yok, onay kuralı teknik olarak zorlanamıyor. Gerçek ortamda: `main` korumalı, `gitops/apps/*/envs/prod.yaml` için CODEOWNERS = ilgili ekip + platform, pipeline bot'u sadece `envs/dev.yaml`'a yazabilen bir istisna.
 
