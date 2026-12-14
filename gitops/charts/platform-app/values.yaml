@@ -46,12 +46,16 @@ platform:
       healthPaths:
         readiness: /actuator/health/readiness
         liveness: /actuator/health/liveness
+      # Yeni pod Ready olduktan sonra bu kadar bekle, sonra sıradaki eski pod'u kapat.
+      # Soğuk JVM'ler arka arkaya devreye girmesin, ısınmış pod'lar yükü taşısın (Görev 3d).
+      minReadySeconds: 60
       writablePaths: [/tmp]
       env: {}
     nextjs:
       healthPaths:
         readiness: /api/health
         liveness: /api/health
+      minReadySeconds: 10
       writablePaths: [/tmp]
       env: {}
 
