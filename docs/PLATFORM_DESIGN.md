@@ -74,7 +74,7 @@ Her katmanın rolü farklı. **Zorunlu kurallar admission'da uygulanır, diğer 
 
 ## 5. Geçiş planı: `oc apply`'dan GitOps'a
 
-**Big bang yok, dalga dalga.**
+**Big bang yok, sıralı geçiş.**
 
 1. **Envanter:** Her namespace'teki kaynaklar dışa aktarılır. Bir araç (`platformctl import`) bunlardan `platform.yaml` taslağı üretir. Ortak chart'a uymayanlar listelenir.
 2. **Pilot (2-3 ekip, düşük riskli uygulamalar):** Ortak chart'ın gerçek uygulamalarla eksiklerini bulur.
