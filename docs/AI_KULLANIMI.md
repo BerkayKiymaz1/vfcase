@@ -6,12 +6,11 @@ Tek araç kullandım: **Claude Code** (masaüstü uygulaması, terminal ve taray
 
 | Görev | Nasıl kullandım |
 |---|---|
-| 1 (Dockerfile'lar), 4 (pipeline) | AI yazdı, ben çalıştırıp sonuçları kontrol ettim. Sonra her satır için "bu neden var?" diye sordum |
-| 2 (GitOps) | İlk kurulumu AI yaptı. Sonra cluster'ı silip her adımı kendim çalıştırdım, AI sadece yol gösterdi |
-| 3 (performans) | Testleri ve komutları ben çalıştırdım. Her ölçümden önce sonucu tahmin ettim, sonra AI ile birlikte yorumladık |
-| 5 (dokümanlar) | AI taslak yazdı, ben okuyup kendi dilime göre düzelttim |
+| 1 (Dockerfile'lar), 4 (pipeline) | AI yazdı, ben çalıştırıp sonuçları kontrol ettim. |
+| 2 (GitOps) | İlk kurulumu AI yaptı. Sonra cluster'ı silip her adımı kendim çalıştırdım. |
+| 3 (performans) | Testleri ve komutları ben çalıştırdım. Her ölçümden önce sonucu tahmin ettim, sonra AI ile birlikte yorumladık. |
+| 5 (dokümanlar) | AI taslak yazdı, ben okuyup kendi dilime göre düzelttim. |
 
-Neden böyle? Görüşmede her kararı açıklamam ve kendi cluster'ımda canlı arıza bulmam gerekiyor. Anlamadığım bir şeyi AI yazmış olsa, bu ikisinde bana yardımı olmaz.
 
 ## AI'ın yanıldığı yerler
 
@@ -30,18 +29,7 @@ Neden böyle? Görüşmede her kararı açıklamam ve kendi cluster'ımda canlı
 
 **5. Eski GitHub Actions sürümleri.** Seçtiği sürümler güncel değildi. CI çıktısındaki uyarıdan fark ettim.
 
-**6. Kendinden emin ama yanlış cümleler.**
-- "ArgoCD değişikliği en fazla ~2 dakikada alır" dedi. Ölçünce rollback'te ~2,5 dakika çıktı (polling + rastgele gecikme + Java'nın açılması).
-- Dokümana ArgoCD'nin Rollback butonunun auto-sync açıkken "geri alıp tekrar Git'e döndüğünü" yazdı. Aslında ArgoCD auto-sync açıkken o butona hiç izin vermiyor. Konuşurken fark edip düzelttik.
-
 ## Ölçtükten sonra vazgeçtiğim öneri
 
 **Distroless base image.** AI güvenlik için distroless'ı önerdi: "daha az paket, daha az açık". Trivy ile ölçünce tersi çıktı: distroless'ta **2 CRITICAL / 17 HIGH**, `temurin-alpine` + `apk upgrade` ile **0 / 0**. Distroless'ın paketleri daha eskiydi. Alpine'i seçtim ([IMAGES.md](IMAGES.md)).
 
-## Kendi yanlış varsayımım (AI'ın değil)
-
-Görev 3'te test kırıldığında `kubectl top` CPU'yu limitin çok altında gösteriyordu (~140m / 250m). İlk aklıma gelen "darboğaz CPU değil" oldu. cgroup sayaçlarına (`nr_throttled`) bakınca uygulamanın 100 ms'lik dilimlerde zorla bekletildiğini gördüm. Ortalamayı gösteren araç beni yanıltmıştı.
-
-## Çıkardığım ders
-
-AI en çok iki yerde yanılıyor: hızla değişen bilgilerde (sürümler, emekliye ayrılan projeler, adı değişen ayarlar) ve ölçmeden söylenen sayılarda. İkisinde de çözüm aynıydı: çalıştır, ölç, karşılaştır.
