@@ -1,6 +1,6 @@
-# Görev 2 — GitOps ile deploy
+# Görev 2: GitOps ile deploy
 
-## Ne nerede
+## Ne nerede?
 
 ```
 bootstrap/up.sh                kind + Traefik + metrics-server + Sealed Secrets + ArgoCD (sürümler sabit)
@@ -18,12 +18,12 @@ gitops/apps/<app>/envs/<env>.yaml      sürüm durumu: image tag + şifreli secr
 | | |
 |---|---|
 | ![](demo/01-argocd-apps-synced-healthy.png) | 2 uygulama × 2 ortam + platform + root: hepsi **Synced / Healthy** |
-| ![](demo/02-web-portal-prod-tree.png) | `web-portal-prod` kaynak ağacı. "Last sync" drift demosundaki self-heal'dir |
+| ![](demo/02-web-portal-prod-tree.png) | `web-portal-prod` kaynak ağacı. "Last sync" drift testindeki self-heal |
 | ![](demo/03-web-portal-prod.png) | prod: bant **PROD** |
-| ![](demo/04-web-portal-dev.png) | dev: bant **DEV**. Aynı image ailesi, ortam runtime'da |
+| ![](demo/04-web-portal-dev.png) | dev: bant **DEV**. Aynı image, ortam adı çalışma anında geliyor |
 
-Git geçmişinde:
-- **Promotion:** [PR #2](https://github.com/BerkayKiymaz1/vfcase/pull/2) (`a006fa9`). dev'de çalışan `sha-c7c90adec694` prod'a çıktı; yeniden build yok.
+Git geçmişinde promotion ve rollback:
+- **Promotion:** [PR #2](https://github.com/BerkayKiymaz1/vfcase/pull/2) (`a006fa9`). dev'de çalışan `sha-c7c90adec694` prod'a çıktı, yeniden build yok.
 - **İkinci promotion (v2):** [PR #3](https://github.com/BerkayKiymaz1/vfcase/pull/3) (`960967f`). prod → `sha-e5355b36aff3`.
 - **Rollback:** [PR #4](https://github.com/BerkayKiymaz1/vfcase/pull/4) (`9a7a5ba`). PR #3'ün revert'ü, prod tekrar `sha-c7c90adec694`.
 
@@ -38,34 +38,37 @@ a006fa9 Merge pull request #2 ... promote/prod        <- ilk promotion (v1)
 
 ### Ortak chart mı, uygulama başına chart mı? → Ortak chart
 
-300 uygulama ve ~40 ekipte uygulama başına chart, 300 kopya demek. Bir güvenlik politikası değişikliği (ör. `seccompProfile`) 300 PR olur ve kopyalar zamanla birbirinden uzaklaşır. Bugünkü "değerler bir önceki projeden kopyalandı" sorununun YAML versiyonu bu.
+300 uygulamada her birine ayrı chart, 300 kopya demek. Bir güvenlik ayarını değiştirmek 300 PR olur ve kopyalar zamanla birbirinden uzaklaşır. Şirketteki "değerler bir önceki projeden kopyalandı" sorununun aynısı.
 
-- Geliştirici chart görmüyor, sadece `platform.yaml` yazıyor. Chart onu doğrudan değer olarak alıyor (`required`/`fail` ile doğrulama).
-- Kaçış kapısı var ama dar: `spec.resources`, `spec.replicas` (ortam dosyasında, deney için). Güvenlik bağlamı override edilemez.
-- **Trade-off:** Chart'taki bir hata herkesi etkiler. Bu yüzden chart sürümlenmeli (OCI registry, `version`), CI her uygulama × ortam × platform kombinasyonunu render edip doğrulamalı (`ci/validate-gitops.sh` bunu yapıyor) ve yeni sürüm önce dev'e çıkmalı.
+- Geliştirici chart'ı görmüyor, sadece `platform.yaml` yazıyor. Chart bu dosyayı doğrudan okuyor; eksik ya da yanlış alan varsa render hata veriyor.
+- Dar bir kaçış kapısı var: `spec.resources`, `spec.replicas`. Güvenlik ayarları değiştirilemiyor.
+- **Bedeli:** Chart'taki bir hata herkesi etkiler. Bu yüzden chart sürümlenmeli, CI her uygulama × ortam × platform kombinasyonunu render edip kontrol etmeli (`ci/validate-gitops.sh` bunu yapıyor) ve yeni chart önce dev'e çıkmalı.
 
 ### Otomatik keşif → Git files generator
 
-`ApplicationSet` her `gitops/apps/*/envs/*.yaml` dosyası için bir Application üretiyor (`<app>-<env>`). Yeni uygulama = yeni klasör, ArgoCD tarafında elle iş yok. Yeni ortam = yeni dosya. Bir uygulamanın prod'da olmaması = `envs/prod.yaml` yok.
+ApplicationSet, her `gitops/apps/*/envs/*.yaml` dosyası için bir ArgoCD uygulaması (`<app>-<env>`) üretiyor:
+- **Yeni uygulama** = yeni klasör. ArgoCD tarafında elle iş yok.
+- **Yeni ortam** = yeni dosya.
+- **Bir uygulamanın prod'da olmaması** = `envs/prod.yaml` dosyasının olmaması.
 
 ### Sync politikası
 
 | | automated | selfHeal | prune | Neden |
 |---|---|---|---|---|
-| dev | ✅ | ✅ | ✅ | Git ne diyorsa o. Hızlı geri bildirim, artık kaynak birikmesin. |
-| prod | ✅ | ✅ | ❌ | Onay Git'te (PR merge), merge'den sonra beklemek anlamsız. Drift geri alınır. Ama Git'ten **kaybolan** bir kaynak (yanlış refactor, yanlış path) prod'dan otomatik **silinmez**: Argo "OutOfSync, prune gerekli" der, insan onaylar. |
-| platform | ✅ | ✅ | ❌ | Namespace'lerin silinmesi tüm uygulamaları siler. |
+| dev | ✅ | ✅ | ✅ | Git ne diyorsa o. Artık kaynak birikmesin |
+| prod | ✅ | ✅ | ❌ | Onay zaten PR merge'ünde, sonra beklemenin anlamı yok. Elle yapılan değişiklik geri alınır. Ama Git'ten yanlışlıkla **silinen** bir kaynak prod'dan otomatik silinmez; ArgoCD uyarır, insan karar verir |
+| platform | ✅ | ✅ | ❌ | Bir namespace'in silinmesi içindeki bütün uygulamaları siler |
 
 ### Secret: Sealed Secrets
 
-- `orders-db` parolası ortam başına rastgele üretildi, `kubeseal --scope strict` ile **ad + namespace'e bağlı** şifrelendi. Git'te sadece şifreli değer var ([`envs/dev.yaml`](../gitops/apps/orders-api/envs/dev.yaml)). Düz parola hiçbir yere yazılmadı.
-- strict kapsam: dev'in şifreli değeri prod dosyasına kopyalansa çözülmez.
-- Chart, ortam dosyasındaki `sealedSecrets` alanından `SealedSecret` üretiyor; controller onu `Secret`'a çeviriyor. Kanıt: `/api/info` → `dbPasswordConfigured: true`.
-- **Trade-off:** Çözme anahtarı cluster'da. Cluster yeniden kurulursa ya anahtar yedeği geri yüklenir ya da değerler yeniden şifrelenir. 300 uygulamada **External Secrets + Vault** daha doğru: rotasyon, merkezi denetim, Git'te şifreli değer bile yok.
+- `orders-db` parolasını her ortam için rastgele ürettim ve `kubeseal --scope strict` ile şifreledim. Git'te sadece şifreli değer var ([`envs/dev.yaml`](../gitops/apps/orders-api/envs/dev.yaml)). Düz parola hiçbir yere yazılmadı.
+- `strict`: Şifreli değer sadece o ad ve o namespace için çözülüyor. dev'in değerini prod'a kopyalasan çözülmez.
+- Chart, ortam dosyasındaki `sealedSecrets` alanından bir `SealedSecret` üretiyor, controller onu gerçek `Secret`'a çeviriyor. Kanıt: `/api/info` → `dbPasswordConfigured: true`.
+- **Bedeli:** Çözme anahtarı cluster'da duruyor. Cluster yeniden kurulursa ya anahtar yedekten geri yüklenir ya da değerler yeniden şifrelenir. 300 uygulama için **External Secrets + Vault** daha doğru olur: parola değiştirme kolay, denetim merkezi, Git'te şifreli değer bile yok.
 
 ### OpenShift: Ingress yerine Route
 
-`platform.exposure: route` tek parametresi. Render edilmiş çıktı:
+Tek parametre: `platform.exposure: route`. Render edilmiş çıktı:
 
 ```yaml
 apiVersion: route.openshift.io/v1
@@ -90,40 +93,44 @@ spec:
     insecureEdgeTerminationPolicy: Redirect
 ```
 
-Route modunda chart ayrıca `runAsUser` yazmıyor (OpenShift UID'yi namespace aralığından kendisi atar; sabit UID restricted-v2'de reddedilir). NetworkPolicy, Traefik yerine `openshift-ingress` namespace'ine izin veriyor. CI her iki modu da render edip doğruluyor.
+OpenShift'te iki şey daha farklı:
+- NetworkPolicy, Traefik yerine `openshift-ingress` namespace'inden gelen trafiğe izin veriyor (route modunda otomatik).
+- `platform.runAsUser` boş bırakılıyor, chart da o zaman `runAsUser` yazmıyor. Çünkü OpenShift UID'yi kendisi atıyor ve sabit UID'yi reddediyor.
+
+CI iki modu da render edip kontrol ediyor.
 
 ### Güvenlik politikası: üç katman
 
 | Katman | Ne yapıyor | Kanıt |
 |---|---|---|
-| Chart varsayılanı | runAsNonRoot, UID 1000750000/GID 0, readOnlyRootFilesystem, drop ALL, seccomp RuntimeDefault, SA token mount yok | render çıktısı |
-| Pod Security Admission `restricted` (namespace etiketi) | Chart gevşetilse bile pod kabul edilmez | `kubectl run nginx -n prod` → `Forbidden: violates PodSecurity "restricted"` (4 ihlal) |
-| AppProject `apps` | Uygulamalar sadece dev/prod'a, sadece izinli türlerde kaynak; ResourceQuota/LimitRange'e dokunamaz | `gitops/argocd/projects.yaml` |
+| Chart varsayılanı | runAsNonRoot, UID 1000750000/GID 0, salt-okunur dosya sistemi, drop ALL, seccomp RuntimeDefault, SA token yok | render çıktısı |
+| Pod Security Admission `restricted` | Chart gevşetilse bile pod kabul edilmez | `kubectl run nginx -n prod` → `Forbidden: violates PodSecurity "restricted"` (4 ihlal) |
+| AppProject `apps` | Uygulamalar sadece dev/prod'a ve sadece izinli kaynak türlerini deploy edebilir; quota'ya dokunamaz | `gitops/argocd/projects.yaml` |
 
-### NetworkPolicy: gerçekten uygulanıyor mu?
+### NetworkPolicy gerçekten çalışıyor mu?
 
-Manifest yazmak yetmez. CNI uygulamıyorsa policy süs olur. kind'ın varsayılan CNI'ı (kindnet) uyguluyor, test edildi:
+Manifest yazmak yetmez; ağ eklentisi (CNI) uygulamıyorsa policy işe yaramaz. kind'ın varsayılan CNI'ı uyguluyor. Denedim:
 
-| Nereden | Nereye | Sonuç | Beklenen |
-|---|---|---|---|
-| `default` | orders-api | ❌ timeout | ✅ (sadece web-portal) |
-| `default` | web-portal | ❌ timeout | ✅ (sadece traefik + loadtest) |
-| `loadtest` | web-portal | ✅ 200 | ✅ (k6 buradan koşacak) |
-| `loadtest` | orders-api | ❌ timeout | ✅ |
+| Nereden | Nereye | Sonuç | Olması gereken | Doğru mu? |
+|---|---|---|---|---|
+| `default` | orders-api | engellendi (timeout) | engellenmeli: ona sadece web-portal erişebilir | ✅ |
+| `default` | web-portal | engellendi (timeout) | engellenmeli: ona sadece Traefik ve loadtest erişebilir | ✅ |
+| `loadtest` | web-portal | geçti (200) | geçmeli: k6 buradan test ediyor | ✅ |
+| `loadtest` | orders-api | engellendi (timeout) | engellenmeli | ✅ |
 
 ## Promotion ve rollback
 
 ```
-pipeline (main) ──> envs/dev.yaml  (otomatik, her başarılı build)
-ci/promote.sh dev prod <app...> ──> PR: envs/prod.yaml tag'i = dev'deki tag ──> merge = prod onayı
-ci/rollback.sh <promotion-commit> ──> PR: o commit'in revert'ü ──> merge = önceki tag'e dönüş
+pipeline (main) ──> envs/dev.yaml  (otomatik, her başarılı build'de)
+ci/promote.sh dev prod <app...> ──> PR: prod.yaml'a dev'deki tag ──> merge = prod onayı
+ci/rollback.sh <promotion-commit> ──> PR: o commit'in revert'ü ──> merge = önceki sürüme dönüş
 ```
 
-- **Aynı image:** Promotion tag'i (`sha-<commit>`) kopyalar. Yeniden build yok. dev'de koşan image'ın aynısı prod'a çıkar.
-- **Prod onayı nerede:** Promotion PR'ının merge'ünde. PR'da CI (render + kubeconform) koşuyor.
-- **Geri dönüş:** Git revert. Kim, ne zaman, neden geri aldı Git'te kalır. ArgoCD UI'daki "Rollback" butonu auto-sync açıkken kullanılamıyor, ArgoCD buna izin vermiyor. Auto-sync kapatılıp kullanılsa bile Git hâlâ yeni sürümü gösterir ve cluster Git'ten sapar. Yani kalıcı çözüm değil.
-- **Ölçülen süre:** Rollback PR merge'ünden iki uygulamanın da `Healthy` olmasına kadar **155 sn**. Büyük kısmı ArgoCD'nin Git'i yoklama aralığı (60 sn + 60 sn'ye kadar jitter). Geri kalanı rollout, en çok da JVM'in açılıp readiness'a geçmesi. İyileştirme: GitHub → ArgoCD webhook'u. Yoklamayı beklemeden saniyeler içinde sync başlar. Bu, olay anında geri dönüş süresini doğrudan kısaltır.
-- **Bilinen sınır:** Repo private ve GitHub Free planında. Branch protection / ruleset (zorunlu review, CODEOWNERS onayı) bu planda yok, onay kuralı teknik olarak zorlanamıyor. Gerçek ortamda: `main` korumalı, `gitops/apps/*/envs/prod.yaml` için CODEOWNERS = ilgili ekip + platform, pipeline bot'u sadece `envs/dev.yaml`'a yazabilen bir istisna.
+- **Aynı image:** Promotion sadece tag'i (`sha-<commit>`) kopyalıyor. Yeniden build yok; dev'de çalışan image'ın aynısı prod'a çıkıyor.
+- **Prod onayı:** Promotion PR'ının merge'ü. PR'da CI (render + kubeconform) çalışıyor.
+- **Geri dönüş:** Git revert. Kim, ne zaman, neden geri aldı Git'te kalıyor. ArgoCD'deki "Rollback" butonu auto-sync açıkken kullanılamıyor. Auto-sync kapatılıp kullanılsa bile Git hâlâ yeni sürümü gösterdiği için cluster Git'ten sapar. Yani kalıcı çözüm değil.
+- **Ölçtüğüm süre:** Rollback PR'ının merge'ünden iki uygulamanın da `Healthy` olmasına **155 sn**. Çoğu ArgoCD'nin Git'e bakma aralığı (60 sn + 60 sn'ye kadar rastgele ek). Kalanı rollout, en çok da Java'nın açılması. GitHub → ArgoCD webhook'u eklenirse ArgoCD beklemeden saniyeler içinde başlar.
+- **Bilinen sınır:** Repo private ve GitHub'ın ücretsiz planında. Bu planda zorunlu onay ve CODEOWNERS zorlaması yok, onay kuralı teknik olarak zorlanamıyor. Gerçek ortamda `main` korumalı olur, `envs/prod.yaml` için CODEOWNERS = ilgili ekip + platform ekibi, pipeline bot'u ise sadece `envs/dev.yaml`'a yazabilir.
 
 ## Drift: prod'da elle değişiklik
 
@@ -136,18 +143,19 @@ ArgoCD: "Initiated automated sync" -> "OutOfSync -> Synced"
 prod event'leri: replica set 1 -> 3, 2 pod oluşturuldu ve hemen silindi, 3 -> 1
 ```
 
-Yorum:
-- selfHeal 1 saniyenin altında geri aldı. Pod'lar ayağa kalkmadan silindi.
-- **Yan etkisi:** Bir olay anında operatör "prod'u elle hızlıca büyüteyim" diyemez. Bu da Git'ten geçmek zorunda (veya auto-sync bilinçli olarak durdurulur ve bu bir olay kaydına yazılır). Bu bir özellik: olay sırasında yapılan elle değişiklikler, kimsenin hatırlamadığı kalıcı drift'e dönüşmüyor.
-- HPA eklenecek uygulamalarda chart `replicas` alanını yazmıyor. Yoksa ArgoCD ile HPA sürekli birbirinin değişikliğini geri alır.
+- selfHeal 1 saniyeden kısa sürede geri aldı. Yeni pod'lar ayağa kalkmadan silindi.
+- **Yan etkisi:** Bir olay anında "prod'u elle hızlıca büyüteyim" denemiyor; bu da Git'ten geçmek zorunda. Bence bu iyi bir şey: olay sırasında yapılan elle değişiklikler kimsenin hatırlamadığı kalıcı farklara dönüşmüyor.
+- HPA kullanan uygulamalarda chart `replicas` alanını yazmıyor. Yoksa ArgoCD ile HPA sürekli birbirinin değişikliğini geri alırdı.
 
 **Deney 2: Git'te olmayan bir kaynak (`kubectl create configmap elle-eklenen -n prod`)**
 
-75 saniye sonra hâlâ duruyor, uygulamalar `Synced`. ArgoCD sadece **yönettiği** kaynakları izliyor. Bu tür drift'in çözümü ArgoCD değil: prod'da insanların yazma yetkisi olmaması (RBAC, sadece ArgoCD'nin service account'u yazar) ve admission politikaları. (Test sonrası silindi.)
+75 saniye sonra hâlâ duruyordu, uygulamalar `Synced` görünüyordu. ArgoCD sadece kendi **yönettiği** kaynakları izliyor. Bu tür drift'in çözümü ArgoCD değil: prod'da insanların yazma yetkisi olmamalı (sadece ArgoCD yazar) ve admission politikaları olmalı. Testten sonra sildim.
 
-## Karşılaşılan sorunlar 
+## Karşılaştığım sorunlar
 
-| Sorun | Fark etme | Çözüm |
+| Sorun | Nasıl fark ettim | Çözüm |
 |---|---|---|
-| web-portal sonsuza kadar `Progressing` | Pod Ready ama ArgoCD health: Ingress | NodePort servisinde LB adresi yok, Ingress status boş. Traefik `reportNodeInternalIPs` |
-| Pipeline commit'i ile secret commit'i aynı dosyada çakıştı | `git pull --rebase` conflict | Elle çözüldü. Kalıcı çözüm: makinenin yazdığı (tag) ile insanın yazdığı (secret, config) ayrı dosyada |
+| web-portal sürekli `Progressing` kaldı | Pod Ready ama ArgoCD Ingress'i sağlıksız görüyordu | Ingress'in adresi boştu. Traefik'te `reportNodeInternalIPs` |
+| Pipeline'ın commit'i ile secret commit'i aynı dosyada çakıştı | `git pull --rebase` conflict | Elle çözdüm. Kalıcı çözüm: makinenin yazdığı (tag) ile insanın yazdığı (secret, ayar) ayrı dosyalarda olmalı |
+
+AI'ın yanıldığı yerler: [AI_KULLANIMI.md](AI_KULLANIMI.md).

@@ -200,13 +200,17 @@ Ayrıntılar ve bütün deneyler: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Yapsaydım nasıl yapardım
 
-- **Prometheus + Grafana:** kube-prometheus-stack, orders-api'nin `/actuator/prometheus`'u için ServiceMonitor. k6 sonuçlarını `--out experimental-prometheus-rw` ile aynı yere yazıp tek panelde "RPS, p95, CPU throttling, pod sayısı" gösterirdim. Bu case'te throttling'i elle `cpu.stat`'tan okudum; dashboard bunu sürekli gösterirdi.
-- **Pipeline'da performans smoke gate'i:** Dev deploy commit'inden sonra ArgoCD sync'ini bekleyen, sonra dev'de 1-2 dk load testi koşan bir job. Pipeline cluster'a erişmediği için bu job cluster içinde koşmalı (ör. ArgoCD PostSync hook'u olarak k6 Job'u). Eşik kırılırsa prod promotion PR'ı açılmaz. Ayrıntı: PERFORMANCE.md 3e.
-- **`platformctl`:** `platformctl new orders-api --type java` ile `platform.yaml` + `envs/dev.yaml` iskeleti üretir, `platformctl check` ile şemayı ve bütçeyi (`maxReplicas × limit` + rollout payı ≤ quota) yerelde doğrular.
-- **Kyverno:** Güvenlik politikası şu an chart'ın varsayılanı + PSA `restricted`. Kyverno ile chart dışından gelen bir manifest de reddedilirdi (ör. `runAsUser` zorunlu, `limits` zorunlu, `latest` tag yasak).
-- **Argo Rollouts:** Prod'da canary (%10 → %50 → %100), her adımda Prometheus'tan p95 ve hata oranına bakan otomatik analiz. 3d'deki `minReadySeconds` bunun basit bir hâli: yeni pod'a önce zaman tanıyor, ama ölçüp geri almıyor.
-- **Jenkins Shared Library:** `vars/platformPipeline.groovy` sadece aşamaları sırayla `ci/*.sh`'ye çağırırdı. Mantık zaten script'lerde olduğu için iş orkestrasyonu yeniden yazmaktan ibaret (bkz. yukarıdaki tablo).
-- **AI SRE agent prototipi:** Tasarımı PLATFORM_DESIGN.md'de. Prototip yazsaydım ilk sürüm salt-okunur olurdu: `kubectl get events/describe`, ArgoCD durumu ve son Git commit'lerini okuyup bir teşhis ve önerilen düzeltme PR'ı taslağı üretirdi; PR'ı insan açardı.
+Case'teki bonus görevleri yapmadım. Yapsaydım şöyle yapardım:
+
+- **Prometheus + Grafana (ölçüm ekranı):** Görev 3'te CPU throttling'i her testte elle, komutla okudum. Bir Grafana ekranında RPS, p95, throttling ve pod sayısını yan yana, sürekli görürdüm. k6 sonuçlarını da aynı yere yazardım (`--out experimental-prometheus-rw`).
+- **Pipeline'da otomatik performans testi:** Her dev deploy'undan sonra dev'de 1-2 dakikalık kısa bir yük testi koşardım. SLO bozulursa o sürüm prod'a çıkamazdı. Pipeline cluster'a erişmediği için testi cluster'ın içinde, ArgoCD'nin deploy bitince çalıştırdığı bir Job olarak koşardım (PostSync hook). Ayrıntı: PERFORMANCE.md 3e.
+- **`platformctl` (küçük bir komut satırı aracı):**
+  - `platformctl new` yeni bir uygulama için `platform.yaml` ve `envs/dev.yaml` dosyalarını hazır üretirdi.
+  - `platformctl check` dosyayı ve bütçeyi deploy'dan önce kontrol ederdi. Örnek: "Bu ayarla rollout için yer kalmıyor, deploy kilitlenir."
+- **Kyverno (cluster'da kural kontrolü):** Bugün güvenlik kuralları chart'ta ve PSA'da. Kyverno ile chart'ı kullanmayan biri de kurala takılırdı. Örnekler: "Limitsiz pod olmaz", "`latest` tag yasak".
+- **Argo Rollouts (canary):** Yeni sürüm önce trafiğin %10'unu alır. Hata oranı ve p95 iyiyse %50'ye, sonra %100'e çıkar; kötüyse kendiliğinden geri döner. Görev 3d'deki `minReadySeconds` bunun basit hâli: yeni pod'a zaman tanıyor ama ölçüp geri almıyor.
+- **Jenkins Shared Library:** Pipeline'ın mantığı zaten `ci/*.sh` script'lerinde. Jenkins'te sadece bu script'leri sırayla çağıran kısa bir dosya yazardım (`vars/platformPipeline.groovy`).
+- **AI SRE agent prototipi:** Tasarımı PLATFORM_DESIGN.md'de. İlk sürüm sadece okurdu: event'lere, ArgoCD durumuna ve son commit'lere bakıp "sorun şu, düzeltme şu" diye bir teşhis ve düzeltme PR'ı taslağı hazırlardı. PR'ı insan açardı.
 
 ## Harcanan süre
 
