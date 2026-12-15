@@ -23,11 +23,10 @@ Tek araç kullandım: **Claude Code** (masaüstü uygulaması, terminal ve taray
 
 Üçünü de kurulum hata verince fark ettim.
 
-**3. Helm, UID'yi bilimsel sayı olarak yazdı.** `runAsUser: 1000750000` render edilince `1.00075e+09` oldu ve Kubernetes kabul etmedi. Şablon doğru görünüyordu. Render çıktısını kubeconform'dan geçirince gördüm.
 
-**4. Rollback script'i merge commit'lerinde çalışmazdı.** Promotion'lar PR merge'ü olarak geliyor ve `git revert` bunlarda `-m 1` ister. Script'in ilk hâlinde yoktu. İlk rollback'i yapmadan hemen önce fark edildi ve düzeltildi.
+**3. Rollback script'i merge commit'lerinde çalışmazdı.** Promotion'lar PR merge'ü olarak geliyor ve `git revert` bunlarda `-m 1` ister. Script'in ilk hâlinde yoktu. İlk rollback'i yapmadan hemen önce fark edildi ve düzeltildi.
 
-**5. Eski GitHub Actions sürümleri.** Seçtiği sürümler güncel değildi. CI çıktısındaki uyarıdan fark ettim.
+**4. Eski GitHub Actions sürümleri.** Seçtiği sürümler güncel değildi. CI çıktısındaki uyarıdan fark ettim.
 
 ## Ölçtükten sonra vazgeçtiğim öneri
 
