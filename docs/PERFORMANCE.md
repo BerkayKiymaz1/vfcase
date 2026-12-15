@@ -23,7 +23,7 @@ Bunun bir bedeli var: k6 da aynı laptop'un CPU'sunu kullanır. Yüksek yükte "
 | [`perf/smoke.js`](../perf/smoke.js) | 1 VU, 30 sn. Sistem ayakta ve doğru mu? | `vus` / `duration` |
 | [`perf/load.js`](../perf/load.js) | Sabit hız (`RATE`), 2 dk. Bu hızda SLO tutuyor mu? | `constant-arrival-rate` |
 | [`perf/stress.js`](../perf/stress.js) | 5 → 50 RPS, 5 dk. SLO bozulunca kendini durdurur | `ramping-arrival-rate` |
-| `perf/spike.js` | _(yazılacak, 3c)_ | |
+| [`perf/spike.js`](../perf/spike.js) | 10 RPS → bir anda 30 RPS (3 dk) → 10 RPS | `constant-arrival-rate`, aşama aşama |
 
 Job tanımları `perf/k8s/` altında. Script'ler `k6-scripts` ConfigMap'i ile pod'a veriliyor.
 
