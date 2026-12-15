@@ -145,13 +145,9 @@ Yorum:
 
 75 saniye sonra hâlâ duruyor, uygulamalar `Synced`. ArgoCD sadece **yönettiği** kaynakları izliyor. Bu tür drift'in çözümü ArgoCD değil: prod'da insanların yazma yetkisi olmaması (RBAC, sadece ArgoCD'nin service account'u yazar) ve admission politikaları. (Test sonrası silindi.)
 
-## Karşılaşılan sorunlar (ve AI'ın yanıldığı yerler)
+## Karşılaşılan sorunlar 
 
 | Sorun | Fark etme | Çözüm |
 |---|---|---|
-| AI varsayılan olarak ingress-nginx önerdi | Proje GitHub'da **archived** (emekliye ayrıldı) | Traefik |
-| Sealed Secrets Helm repo adresi yanlıştı (`bitnami-labs.github.io`) | `helm repo add` 404 | README'deki doğru adres: `bitnami.github.io/sealed-secrets` |
-| Traefik chart v43'te `service.type` şemadan kalkmış | Helm şema doğrulama hatası | `service.spec.type`, chart'ın `values.yaml`'ından bakılarak |
 | web-portal sonsuza kadar `Progressing` | Pod Ready ama ArgoCD health: Ingress | NodePort servisinde LB adresi yok, Ingress status boş. Traefik `reportNodeInternalIPs` |
-| `ci/rollback.sh` merge commit'i geri alamazdı (ilk sürümü AI yazdı) | Çalıştırmadan önce okurken: promotion'lar merge commit olarak geliyor, düz `git revert` bunlarda hata verir | `-m 1` ile ana ebeveyne dönüş |
 | Pipeline commit'i ile secret commit'i aynı dosyada çakıştı | `git pull --rebase` conflict | Elle çözüldü. Kalıcı çözüm: makinenin yazdığı (tag) ile insanın yazdığı (secret, config) ayrı dosyada |
