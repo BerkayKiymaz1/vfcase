@@ -207,7 +207,6 @@ Case'teki bonus görevleri yapmadım. Yapsaydım şöyle yapardım:
 - **`platformctl` (küçük bir komut satırı aracı):**
   - `platformctl new` yeni bir uygulama için `platform.yaml` ve `envs/dev.yaml` dosyalarını hazır üretirdi.
   - `platformctl check` dosyayı ve bütçeyi deploy'dan önce kontrol ederdi. Örnek: "Bu ayarla rollout için yer kalmıyor, deploy kilitlenir."
-- **Kyverno (cluster'da kural kontrolü):** Bugün güvenlik kuralları chart'ta ve PSA'da. Kyverno ile chart'ı kullanmayan biri de kurala takılırdı. Örnekler: "Limitsiz pod olmaz", "`latest` tag yasak".
 - **Argo Rollouts (canary):** Yeni sürüm önce trafiğin %10'unu alır. Hata oranı ve p95 iyiyse %50'ye, sonra %100'e çıkar; kötüyse kendiliğinden geri döner. Görev 3d'deki `minReadySeconds` bunun basit hâli: yeni pod'a zaman tanıyor ama ölçüp geri almıyor.
 - **Jenkins Shared Library:** Pipeline'ın mantığı zaten `ci/*.sh` script'lerinde. Jenkins'te sadece bu script'leri sırayla çağıran kısa bir dosya yazardım (`vars/platformPipeline.groovy`).
 - **AI SRE agent prototipi:** Tasarımı PLATFORM_DESIGN.md'de. İlk sürüm sadece okurdu: event'lere, ArgoCD durumuna ve son commit'lere bakıp "sorun şu, düzeltme şu" diye bir teşhis ve düzeltme PR'ı taslağı hazırlardı. PR'ı insan açardı.
