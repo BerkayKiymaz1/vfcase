@@ -9,7 +9,7 @@ Tek araç kullandım: **Claude Code** (masaüstü uygulaması, terminal ve taray
 | 1 (Dockerfile'lar), 4 (pipeline) | AI yazdı, ben çalıştırıp sonuçları kontrol ettim. |
 | 2 (GitOps) | İlk kurulumu AI yaptı. Sonra cluster'ı silip her adımı kendim çalıştırdım. |
 | 3 (performans) | Testleri ve komutları AI yazdı, ben çalıştırdım. Her ölçümden önce sonucu tahmin ettim, sonra AI ile birlikte yorumladık. |
-| 5 (dokümanlar) | AI taslak yazdı, ben okuyup kendi dilime göre düzelttim. |
+| 5 (dokümanlar) | AI taslak yazdı, ben okuyup ekleme ve çıkarmalar yaptım. |
 
 
 ## AI'ın yanıldığı yerler
